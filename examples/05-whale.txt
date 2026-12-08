@@ -1,0 +1,9 @@
+# Real run captured 2026-12-08 12:28 IST
+# Command: python3 skills/trader-whale/whale.py BTCUSDT
+# Exit code: 0
+
+BTCUSDT positioning (1h)  mark 47583.1
+Global L/S accounts 2.13 | top-trader accounts 2.41 | top-trader positions 1.60
+Taker buy/sell 1.13 | OI 111,372 contracts (-1.07% over window) | funding +0.0020%/8h
+  - No extreme crowding signal. Positioning is context, not a trigger.
+Context only. Never copy visible trades blindly: late entry, wrong size, unknown stop/hedge.

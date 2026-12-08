@@ -1,0 +1,7 @@
+.env
+*.key
+__pycache__/
+*.pyc
+trader/journal.csv
+trader/alerts.json
+.DS_Store

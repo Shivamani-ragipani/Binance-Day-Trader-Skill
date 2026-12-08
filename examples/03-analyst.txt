@@ -1,0 +1,55 @@
+# Real run captured 2026-12-08 12:28 IST
+# Command: python3 skills/trader-analyst/analyst.py BTCUSDT --json
+# Exit code: 0
+
+{
+  "symbol": "BTCUSDT",
+  "bias": "neutral (timeframes disagree \u2014 waiting is a position)",
+  "timeframes": {
+    "4h": {
+      "interval": "4h",
+      "candles": 299,
+      "close": 47060.99,
+      "ema20": 47500.1218911522,
+      "ema50": 51118.53996922958,
+      "ema200": 62291.77253718115,
+      "rsi14": 43.07433736484182,
+      "macd_hist": 714.8835250461052,
+      "atr14": 1778.5766302182583,
+      "vwap_window": 61434.65037726422,
+      "structure": "uptrend (HH+HL)",
+      "swing_high_20": 48980.0,
+      "swing_low_20": 40832.87
+    },
+    "1h": {
+      "interval": "1h",
+      "candles": 299,
+      "close": 47556.2,
+      "ema20": 47241.210693357716,
+      "ema50": 46968.12777372266,
+      "ema200": 51250.08798611348,
+      "rsi14": 56.041637866595515,
+      "macd_hist": -73.36416317432736,
+      "atr14": 643.2710534349051,
+      "vwap_window": 50874.514351200414,
+      "structure": "downtrend (LH+LL)",
+      "swing_high_20": 48266.67,
+      "swing_low_20": 46066.66
+    },
+    "15m": {
+      "interval": "15m",
+      "candles": 299,
+      "close": 47637.87,
+      "ema20": 47332.98544303392,
+      "ema50": 47333.00054390303,
+      "ema200": 46468.54059625789,
+      "rsi14": 62.32302644299633,
+      "macd_hist": 76.21137347361102,
+      "atr14": 242.0308616004531,
+      "vwap_window": 44995.211349158875,
+      "structure": "range / mixed structure",
+      "swing_high_20": 47752.27,
+      "swing_low_20": 46550.5
+    }
+  }
+}

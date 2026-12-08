@@ -1,0 +1,6 @@
+# Real run captured 2026-12-08 12:28 IST
+# Command: python3 skills/trader-budget/budget.py budget --account 1000
+# Exit code: 0
+
+Account 1000.00 USDT | risk/trade 1.0% = 10.00 USDT | max 2 trades | worst day if all stop out: 20.00 USDT
+Daily cap 3% / weekly 6% / monthly 10% are stop-trading rules. Hit one, close the screen.

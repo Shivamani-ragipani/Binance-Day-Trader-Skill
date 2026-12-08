@@ -1,0 +1,11 @@
+# Real run captured 2026-12-08 12:28 IST
+# Command: python3 skills/trader-exit/exit.py --entry 47556 --stop 46130
+# Exit code: 0
+
+LONG entry 47556  stop 46130  risk/unit 1426 (3.00%)
+TP1 49695 (1.50R): Close 50%, move stop to breakeven (entry + fees).
+TP2 51121 (2.50R): Close remainder, or trail the rest.
+Trailing: Trail behind the last swing point on candle closes only (pass --atr for a 2xATR trail).
+Time exit: If neither TP1 nor stop hits within 24 x 1h candles, exit at market on a close — the setup has expired.
+Invalidation: A 1h CLOSE below 46130 proves the trade wrong. Exit; do not widen the stop, do not average down.
+Futures: funding settles 00:00/08:00/16:00 UTC. Holding through settlements against crowded funding is a cost — count it in the R.

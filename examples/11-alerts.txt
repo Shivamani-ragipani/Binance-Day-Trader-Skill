@@ -1,0 +1,6 @@
+# Real run captured 2026-12-08 12:28 IST
+# Command: python3 skills/trader-alerts/alerts.py --config /tmp/alerts-example.json
+# Exit code: 1
+
+BTCUSDT 1h close 47556.2 vs level 47698.9 (-0.30%) — ARMED (within 0.5%) example trigger 0.3% above capture-time close
+BTCUSDT funding +0.0020%/8h (threshold ±0.05%) — quiet crowding alert

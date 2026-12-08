@@ -1,0 +1,14 @@
+# Real run captured 2026-12-08 12:28 IST
+# Command: python3 skills/trader-entry/entry.py BTCUSDT --direction long --interval 1h
+# Exit code: 0
+
+BTCUSDT long (1h closes)  last close 47556.2  trigger 48767
+funding: +0.0020%/8h
+  [ ] trend_4h_aligned
+  [ ] trigger_close_confirmed
+  [x] not_a_flush_trap
+  [ ] volume_expansion_1.2x
+  [x] funding_not_crowded
+  [x] rsi_not_extreme
+NO TRADE — checklist incomplete. Waiting is a position.
+Also confirm: logical stop exists, R:R >= 1.5 (trader-risk), no CPI/FOMC print imminent (trader-news).
