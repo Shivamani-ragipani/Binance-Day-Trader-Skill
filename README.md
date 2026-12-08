@@ -1,6 +1,6 @@
 # binance-day-trader-skill
 
-An 11-skill trading workflow for Binance crypto markets, rebuilt natively
+An 11-skill core trading workflow (plus one optional on-chain skill) for Binance crypto markets, rebuilt natively
 from [Jakeschincariol/day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill)
 (US stocks) — not a find-and-replace of tickers. Every skill works against
 live Binance **public** data out of the box, with **paper trading / testnet
@@ -32,7 +32,7 @@ as the default** and real-money orders behind an explicit typed confirmation.
   top-trader long/short ratio, BTC dominance, Fear & Greed, liquidation
   awareness — replacing earnings and sector rotation.
 
-## The 11 skills
+## The skills (11 core + 1 optional)
 
 | # | Skill | What it does |
 |---|-------|--------------|
@@ -47,16 +47,17 @@ as the default** and real-money orders behind an explicit typed confirmation.
 | 9 | trader-alerts | Trigger/funding alerts checked on candle closes, not ticks |
 | 10 | trader-timemachine | Backtester: real history, no lookahead, fees+slippage, honest sample labels |
 | 11 | trader-whale | Top-trader positioning as a crowding gauge (replaces trader-pelosi) |
+| 12 | trader-smartmoney *(optional)* | On-chain smart-money signals (BSC/Solana), hard-filtered, spot-liquidity cross-check |
 
 ## Install
 
 Requires Python 3.10+. **Standard library only** — nothing to pip install.
 
 ```bash
-git clone https://github.com/<you>/binance-day-trader-skill.git
-cd binance-day-trader-skill
+git clone https://github.com/Shivamani-ragipani/Binance-Day-Trader-Skill.git
+cd Binance-Day-Trader-Skill
 python3 -m unittest discover -s tests -v   # sizing/backtest math tests
-./scripts/install.sh                        # optional: copy skills to ~/.claude/skills
+bash scripts/install.sh                     # optional: copy skills to ~/.claude/skills
 ```
 
 Scripts run directly from the repo too; each finds `shared/` relative to
@@ -83,7 +84,7 @@ python3 skills/trader-risk/risk.py --account 1000 --entry 100000 --stop 97000 \
     --target 104500 --symbol BTCUSDT
 
 # 5. Backtest the setup before trusting it
-python3 skills/trader-timemachine/timemachine.py BTCUSDT --interval 4h --candles 1000
+python3 skills/trader-timemachine/timemachine.py BTCUSDT --interval 4h --candles 1000 --direction both
 
 # 6. Paper/testnet order (default). Mainnet needs BINANCE_ENV=mainnet + CONFIRM.
 python3 skills/trader-broker/broker.py ping
@@ -97,7 +98,10 @@ python3 skills/trader-budget/budget.py add --coin BTCUSDT --direction long \
     --risk-usdt 10 --reward-usdt 15 --pnl-usdt 15 --lesson "waited for close" --confidence 7
 python3 skills/trader-budget/budget.py summary --account 1000
 
-# Alerts on closes (cron at 15m/1h/4h boundaries)
+# Optional: on-chain smart-money discovery (BSC/Solana, highest risk)
+python3 skills/trader-smartmoney/smartmoney.py --chain bsc --show-rejected
+
+# Alerts on closes (cron at 15m/1h/4h boundaries, or --watch 300)
 python3 skills/trader-alerts/alerts.py --example > trader/alerts.json  # edit levels first
 python3 skills/trader-alerts/alerts.py --config trader/alerts.json
 ```
@@ -123,6 +127,22 @@ python3 skills/trader-alerts/alerts.py --config trader/alerts.json
 - Edge cases documented in every skill: stablecoin depeg, exchange downtime,
   websocket disconnects, delisting, new-listing volatility, funding spikes,
   flash wicks that hunt stops.
+
+## Honest limitations
+
+- The built-in backtest strategies are **teaching examples, not proven edge**:
+  on BTC 4h history they have printed negative expectancy. The value of this
+  pack is workflow + guardrails. Backtest your own rules before trusting any.
+- Signed broker paths (spot/OCO/futures orders) follow current Binance API
+  docs (orderList OCO; futures Algo Service) and their refusal logic is
+  tested, but **no order has been placed through them yet** — prove them on
+  testnet with your own keys before mainnet.
+- Liquidation price is an approximation; confirm the exact figure on Binance.
+- No websocket streaming; alerts poll on closes (cron or `--watch`).
+- trader-smartmoney is discovery only: in live testing the BSC/Solana feeds
+  were dominated by stale, fully-exited, high-tax/wash-traded meme signals
+  that the filters correctly rejected. Treat any survivor as untrusted
+  until it passes the full analyst/entry/exit/risk chain.
 
 ## Examples
 

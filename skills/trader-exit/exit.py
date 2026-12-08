@@ -13,6 +13,14 @@ from shared.risk_math import reward_risk
 
 
 def plan(entry, stop, direction="long", tp1_r=1.5, tp2_r=2.5, atr_value=None, max_candles=24, interval="1h"):
+    if entry <= 0 or stop <= 0:
+        raise ValueError("entry and stop must be positive prices")
+    if tp1_r <= 0 or tp2_r <= tp1_r:
+        raise ValueError("require 0 < tp1_r < tp2_r (TP1 is hit before TP2)")
+    if atr_value is not None and atr_value <= 0:
+        raise ValueError("atr must be positive")
+    if max_candles <= 0:
+        raise ValueError("max_candles must be positive")
     risk = abs(entry - stop)
     if risk == 0:
         raise ValueError("stop must differ from entry")

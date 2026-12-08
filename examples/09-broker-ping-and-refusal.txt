@@ -1,9 +1,9 @@
-# Real run captured 2026-12-08 12:28 IST
+# Real run captured 2026-12-08 13:55 IST (v1.1.0)
 # Command: python3 skills/trader-broker/broker.py ping; python3 skills/trader-broker/broker.py order --symbol BTCUSDT --side BUY --quantity 0.001 --price 90000 --stop 87000 --target 94500 --risk-usdt 10; echo "order-without-confirm exit: $? (refusal is the correct behaviour)"
 # Exit code: 0
 
-Spot public server time: 1796713167843
-Futures public server time: 1796713169104
+Spot public server time: 1796718395968
+Futures public server time: 1796718397208
 Signed environment: testnet (set BINANCE_ENV=mainnet only deliberately)
 {
   "environment": "testnet",

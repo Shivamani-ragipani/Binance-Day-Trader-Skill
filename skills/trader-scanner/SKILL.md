@@ -22,7 +22,7 @@ the workflow, and funding settles 00:00/08:00/16:00 UTC.
 ## Rules
 - Liquidity first: minimum 24h quote volume (default 10M USDT). Thin pairs are where stops go to die.
 - Stablecoin pairs and leveraged tokens (UP/DOWN/BULL/BEAR) are excluded automatically.
-- Pairs with huge volume but very few trades are flagged as possible wash trading.
+- Pairs with huge volume but very few trades are flagged as possible wash trading. Falling knives (24h <= -8%) are penalised -2 so trailing EMA alignment doesn't top the list; distance-to-trigger is shown and used in ranking.
 - Every watchlist row carries an exact trigger (a candle CLOSE above/below a level) and an invalidation.
 - A scan is a list to analyse, not a list to buy. Hand candidates to trader-analyst, then trader-entry.
 

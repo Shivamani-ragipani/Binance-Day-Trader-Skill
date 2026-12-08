@@ -13,7 +13,7 @@ for _p in (Path(__file__).resolve().parent.parent, Path(__file__).resolve().pare
 from shared.binance_client import BinanceClient, BinanceError, parse_klines, closed_klines
 from shared.indicators import ema, last
 
-STABLE_BASES = {"USDT", "USDC", "FDUSD", "TUSD", "DAI", "BUSD", "USDP", "USD1", "RWUSD", "USDE", "USDX", "PYUSD", "USDS", "FDUSD", "BFUSD", "AEUR", "EUR", "GBP", "TRY", "BRL", "ARS", "JPY", "MXN", "PLN", "RON", "UAH", "ZAR", "IDRT", "NGN", "RUB", "UAH"}
+STABLE_BASES = {"USDT", "USDC", "FDUSD", "TUSD", "DAI", "BUSD", "USDP", "USD1", "RWUSD", "USDE", "USDX", "PYUSD", "USDS", "FDUSD", "BFUSD", "AEUR", "RLUSD", "USDD", "USDY", "USDM", "USDO", "USDZ", "EUR", "GBP", "TRY", "BRL", "ARS", "JPY", "MXN", "PLN", "RON", "UAH", "ZAR", "IDRT", "NGN", "RUB", "UAH"}
 LEVERAGED_SUFFIXES = ("UP", "DOWN", "BULL", "BEAR")
 
 
@@ -32,7 +32,13 @@ def is_excluded(symbol, quote="USDT"):
     return False
 
 
-def score_pair(client, symbol, interval):
+def is_stable_like(symbol, price, change_24h_pct):
+    """Catch stablecoins not in the known list: USD-named base pinned to $1."""
+    base = symbol[:-4] if symbol.endswith("USDT") else symbol
+    return "USD" in base and 0.98 <= price <= 1.02 and abs(change_24h_pct) < 0.5
+
+
+def score_pair(client, symbol, interval, change_24h_pct=0.0):
     klines = closed_klines(parse_klines(client.spot_klines(symbol, interval, limit=220)))
     if len(klines) < 60:
         return None
@@ -52,10 +58,17 @@ def score_pair(client, symbol, interval):
         score += 2; tags.append("20-candle breakout close")
     if vol_ratio >= 1.5:
         score += 1; tags.append(f"volume expansion {vol_ratio:.1f}x")
+    # EMA alignment is a trailing signal: a coin in freefall today can still
+    # score. Penalise falling knives so they don't top a long watchlist.
+    if change_24h_pct <= -8:
+        score -= 2; tags.append(f"falling knife today ({change_24h_pct:+.1f}% 24h) -2")
+    elif change_24h_pct <= -4:
+        score -= 1; tags.append(f"weak today ({change_24h_pct:+.1f}% 24h) -1")
     return {"symbol": symbol, "price": price, "score": score, "tags": tags,
             "ema20": e20, "ema50": e50, "ema200": e200,
             "volume_ratio": round(vol_ratio, 2),
             "trigger_long_close_above": prior_high,
+            "distance_to_trigger_pct": round((prior_high / price - 1) * 100, 2) if price else None,
             "invalidation_close_below": prior_low}
 
 
@@ -82,6 +95,8 @@ def main():
         qv = float(t["quoteVolume"])
         if qv < args.min_quote_volume:
             continue
+        if is_stable_like(sym, float(t["lastPrice"]), float(t["priceChangePercent"])):
+            continue
         # Thin/wash-traded flag: huge volume but almost no trades.
         trades = int(t["count"])
         liquid.append({"symbol": sym, "quote_volume_24h": qv,
@@ -92,13 +107,13 @@ def main():
     results = []
     for cand in liquid[: args.candidates]:
         try:
-            scored = score_pair(client, cand["symbol"], args.interval)
+            scored = score_pair(client, cand["symbol"], args.interval, cand["change_24h_pct"])
         except BinanceError:
             continue
         if scored:
             scored.update({k: cand[k] for k in ("quote_volume_24h", "change_24h_pct", "wash_flag")})
             results.append(scored)
-    results.sort(key=lambda x: (x["score"], x["quote_volume_24h"]), reverse=True)
+    results.sort(key=lambda x: (x["score"], -(x["distance_to_trigger_pct"] or 999), x["quote_volume_24h"]), reverse=True)
     results = results[: args.show]
     if args.json:
         print(json.dumps({"interval": args.interval, "watchlist": results}, indent=2))
@@ -110,7 +125,8 @@ def main():
         print(f"{r['symbol']:<14} score {r['score']}/6  price {r['price']:.6g}  "
               f"24h {r['change_24h_pct']:+.2f}%  vol {r['quote_volume_24h']/1e6:.0f}M{flag}")
         print(f"               {'; '.join(r['tags']) or 'no setup tags'}")
-        print(f"               trigger: {args.interval} CLOSE above {r['trigger_long_close_above']:.6g} | "
+        print(f"               trigger: {args.interval} CLOSE above {r['trigger_long_close_above']:.6g} "
+              f"({r['distance_to_trigger_pct']:+.1f}% away) | "
               f"invalidation close below {r['invalidation_close_below']:.6g}")
     return 0 if results else 1
 

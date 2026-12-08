@@ -1,6 +1,6 @@
 ---
 name: trader-broker
-description: Binance API integration: HMAC-signed requests, testnet by default, mainnet only behind typed CONFIRM, spot OCO and futures reduce-only SL/TP.
+description: Binance API integration: HMAC-signed requests, testnet by default, mainnet only behind typed CONFIRM, spot orderList OCO and futures reduce-only algoOrder SL/TP (Algo Service, triggerPrice — conditional orders left /fapi/v1/order in Dec 2025, error -4120).
 ---
 
 # trader-broker

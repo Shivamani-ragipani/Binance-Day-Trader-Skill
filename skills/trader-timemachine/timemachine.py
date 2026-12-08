@@ -34,51 +34,64 @@ def download(client, symbol, interval, candles):
     return closed_klines(out)[-candles:]
 
 
-def signal(strategy, klines, i, closes, e20, e50, atrs):
-    """True if a long signal fires on candle i's close (data <= i only)."""
+def signal(strategy, klines, i, closes, e20, e50, atrs, direction="long"):
+    """True if a signal fires on candle i's close (data <= i only)."""
     if strategy == "ema_pullback":
-        # Uptrend, pullback to EMA20 zone, close back above EMA20.
         if None in (e20[i], e50[i], e20[i - 1]):
             return False
-        return (closes[i] > e20[i] > e50[i]
-                and klines[i]["low"] <= e20[i] * 1.005
-                and closes[i - 1] <= e20[i - 1] * 1.005)
+        if direction == "long":
+            return (closes[i] > e20[i] > e50[i]
+                    and klines[i]["low"] <= e20[i] * 1.005
+                    and closes[i - 1] <= e20[i - 1] * 1.005)
+        return (closes[i] < e20[i] < e50[i]
+                and klines[i]["high"] >= e20[i] * 0.995
+                and closes[i - 1] >= e20[i - 1] * 0.995)
     if strategy == "breakout20":
         if i < 21:
             return False
-        prior_high = max(k["high"] for k in klines[i - 20:i])
-        return closes[i] > prior_high
+        if direction == "long":
+            return closes[i] > max(k["high"] for k in klines[i - 20:i])
+        return closes[i] < min(k["low"] for k in klines[i - 20:i])
     raise ValueError(f"unknown strategy {strategy}")
 
 
 def backtest(klines, strategy="ema_pullback", stop_atr=1.5, target_r=1.5,
-             fee_pct=0.1, slippage_pct=0.02, max_hold=48):
+             fee_pct=0.1, slippage_pct=0.02, max_hold=48, direction="long"):
+    """direction: long, short, or both (first signal either way, one position
+    at a time). Spot shorting isn't possible — short/both model futures,
+    where funding would also apply and is NOT modelled here."""
     closes = [k["close"] for k in klines]
     e20, e50, atrs = ema(closes, 20), ema(closes, 50), atr(klines)
     trades, i = [], 60
     while i < len(klines) - 1:
-        if atrs[i] and signal(strategy, klines, i, closes, e20, e50, atrs):
+        dirs = ("long", "short") if direction == "both" else (direction,)
+        fired = next((d for d in dirs
+                      if atrs[i] and signal(strategy, klines, i, closes, e20, e50, atrs, d)), None)
+        if fired:
+            sign = 1 if fired == "long" else -1
             entry_raw = klines[i + 1]["open"]
-            entry = apply_fees_slippage(entry_raw, "buy", fee_pct, slippage_pct)
-            stop = entry_raw - stop_atr * atrs[i]
-            risk = entry - stop
-            target = entry + target_r * risk
+            entry = apply_fees_slippage(entry_raw, "buy" if sign > 0 else "sell",
+                                        fee_pct, slippage_pct)
+            stop = entry_raw - sign * stop_atr * atrs[i]
+            risk = abs(entry - stop)
+            target = entry + sign * target_r * risk
             exit_price, exit_reason, j = None, "time", min(i + 1 + max_hold, len(klines) - 1)
             for j in range(i + 1, min(i + 1 + max_hold, len(klines))):
-                # Conservative: if both stop and target are inside one candle,
-                # assume the stop filled first.
-                if klines[j]["low"] <= stop:
+                # Conservative: stop and target in one candle -> stop first.
+                if (klines[j]["low"] <= stop) if sign > 0 else (klines[j]["high"] >= stop):
                     exit_price, exit_reason = stop, "stop"; break
-                if klines[j]["high"] >= target:
+                if (klines[j]["high"] >= target) if sign > 0 else (klines[j]["low"] <= target):
                     exit_price, exit_reason = target, "target"; break
             if exit_price is None:
                 exit_price = klines[j]["close"]
-            exit_fill = apply_fees_slippage(exit_price, "sell", fee_pct, slippage_pct)
-            r_multiple = (exit_fill - entry) / risk if risk else 0
-            trades.append({"entry_time": klines[i + 1]["open_time"], "entry": entry,
-                           "stop": stop, "target": target, "exit": exit_fill,
-                           "reason": exit_reason, "r": round(r_multiple, 3)})
-            i = j + 1  # one position at a time
+            exit_fill = apply_fees_slippage(exit_price, "sell" if sign > 0 else "buy",
+                                            fee_pct, slippage_pct)
+            r_multiple = sign * (exit_fill - entry) / risk if risk else 0
+            trades.append({"direction": fired, "entry_time": klines[i + 1]["open_time"],
+                           "entry": entry, "stop": stop, "target": target,
+                           "exit": exit_fill, "reason": exit_reason,
+                           "r": round(r_multiple, 3)})
+            i = j + 1
         else:
             i += 1
     return trades
@@ -114,6 +127,8 @@ def main():
     ap.add_argument("--target-r", type=float, default=1.5)
     ap.add_argument("--fee-pct", type=float, default=0.1, help="per side; spot taker default 0.1%")
     ap.add_argument("--slippage-pct", type=float, default=0.02)
+    ap.add_argument("--direction", choices=["long", "short", "both"], default="long",
+                    help="short/both model futures (funding not modelled)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
     client = BinanceClient()
@@ -122,22 +137,22 @@ def main():
     except BinanceError as e:
         print(f"Backtest failed: {e}"); return 1
     trades = backtest(klines, args.strategy, args.stop_atr, args.target_r,
-                      args.fee_pct, args.slippage_pct)
+                      args.fee_pct, args.slippage_pct, direction=args.direction)
     result = {"symbol": args.symbol.upper(), "interval": args.interval,
-              "candles": len(klines), "strategy": args.strategy,
+              "candles": len(klines), "strategy": args.strategy, "direction": args.direction,
               "fees_pct_per_side": args.fee_pct, "slippage_pct_per_side": args.slippage_pct,
               "stats": stats(trades), "trades": trades}
     if args.json:
         print(json.dumps(result, indent=2)); return 0
     s = result["stats"]
-    print(f"{result['symbol']} {args.interval} x {len(klines)} candles, {args.strategy}, "
+    print(f"{result['symbol']} {args.interval} x {len(klines)} candles, {args.strategy} {args.direction}, "
           f"fees {args.fee_pct}%/side + slippage {args.slippage_pct}%/side")
     if s["trades"] == 0:
         print(s["note"]); return 0
     print(f"Trades {s['trades']} ({s['sample_label']}) | win rate {s['win_rate_pct']}% | "
           f"avg {s['average_r']}R | total {s['total_r']}R | max drawdown {s['max_drawdown_r']}R")
     for t in trades[-10:]:
-        print(f"  entry {t['entry']:.6g} stop {t['stop']:.6g} target {t['target']:.6g} "
+        print(f"  {t['direction']} entry {t['entry']:.6g} stop {t['stop']:.6g} target {t['target']:.6g} "
               f"exit {t['exit']:.6g} ({t['reason']}) = {t['r']:+.2f}R")
     print("Past replay is not future performance. Fees/slippage modelled; funding not (spot).")
     return 0

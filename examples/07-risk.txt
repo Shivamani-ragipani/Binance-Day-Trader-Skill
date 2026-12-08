@@ -1,11 +1,11 @@
-# Real run captured 2026-12-08 12:28 IST
-# Command: python3 skills/trader-risk/risk.py --account 1000 --entry 47556 --stop 46130 --target 49696 --symbol BTCUSDT --leverage 3
+# Real run captured 2026-12-08 13:55 IST (v1.1.0)
+# Command: python3 skills/trader-risk/risk.py --account 1000 --entry 47614 --stop 46186 --target 49757 --symbol BTCUSDT --leverage 3
 # Exit code: 0
 
-LONG entry 47556 stop 46130 (3.00% away)
+LONG entry 47614 stop 46186 (3.00% away)
 Risk 1.0% of 1000.00 USDT = 10.00 USDT
-Quantity 0.00701  notional 333.37 USDT  margin 111.12 USDT
+Quantity 0.007  notional 333.30 USDT  margin 111.10 USDT
 R:R 1.50R (gate 1.5R)
-Liquidation approx 31941.8 (buffer beyond stop 995%) — confirm exact figure on Binance
-Funding cost per 8h at current rate: +0.0068 USDT (sign depends on direction)
+Liquidation approx 31980.7 (buffer beyond stop 995%) — confirm exact figure on Binance
+Funding cost per 8h at current rate: +0.0079 USDT (sign depends on direction)
 SIZED — risk is defined; confirm exits and news window before any order.

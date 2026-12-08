@@ -78,6 +78,11 @@ def main():
         "funding_not_crowded": veto is None,
         "rsi_not_extreme": (last(rsi(closes)) < 75) if args.direction == "long" else (last(rsi(closes)) > 25),
     }
+    trigger_note = None
+    if args.trigger and ((args.direction == "long" and trigger < price) or
+                         (args.direction == "short" and trigger > price)):
+        trigger_note = ("Custom trigger is already through price — if this level was meant as a "
+                        "breakout trigger, check it; a trigger behind price confirms nothing.")
     verdict = "SETUP ARMED — plan exits (trader-exit) and size (trader-risk) before any order" \
         if all(checklist.values()) else "NO TRADE — checklist incomplete. Waiting is a position."
     result = {"symbol": symbol, "direction": args.direction, "interval": args.interval,
@@ -85,7 +90,7 @@ def main():
               "extension_beyond_trigger_pct": round(extension_pct, 3),
               "funding_rate_8h": funding, "funding_veto": veto,
               "volume_ratio": round(vol_ratio, 2), "rsi14": last(rsi(closes)),
-              "checklist": checklist, "verdict": verdict,
+              "checklist": checklist, "verdict": verdict, "trigger_note": trigger_note,
               "note": "Also confirm: logical stop exists, R:R >= 1.5 (trader-risk), no CPI/FOMC print imminent (trader-news)."}
     if args.json:
         print(json.dumps(result, indent=2)); return 0
@@ -95,6 +100,8 @@ def main():
         print(veto)
     for k, v in checklist.items():
         print(f"  [{'x' if v else ' '}] {k}")
+    if trigger_note:
+        print(f"NOTE: {trigger_note}")
     print(verdict)
     print(result["note"])
     return 0

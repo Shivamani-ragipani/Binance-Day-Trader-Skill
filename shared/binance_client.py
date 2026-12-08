@@ -19,6 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 SPOT_PUBLIC = "https://data-api.binance.vision"
 SPOT_MAINNET = "https://api.binance.com"
@@ -44,7 +45,37 @@ ERROR_HINTS = {
     -2013: "Order does not exist.",
     -2015: "Invalid API key, IP, or permissions. Check key restrictions (never enable withdrawals).",
     -4164: "Order notional below the minimum. Increase size or skip the trade.",
+    -4120: "Conditional order sent to the wrong endpoint. Futures SL/TP must use /fapi/v1/algoOrder with triggerPrice.",
 }
+
+
+
+def load_dotenv(paths=(".env",)):
+    """Load KEY=VALUE pairs from .env into os.environ (never overriding real
+    environment variables, never printing values). Returns keys loaded."""
+    loaded = []
+    for path in paths:
+        try:
+            lines = Path(path).read_text().splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key, value = key.strip(), value.strip().strip("'\"")
+            if key and key not in os.environ:
+                os.environ[key] = value
+                loaded.append(key)
+    return loaded
+
+
+def format_decimal(value):
+    """Format a float for Binance params without scientific notation
+    (1e-05 -> '0.00001'), which the API can reject."""
+    from decimal import Decimal
+    return format(Decimal(str(value)).normalize(), "f")
 
 
 class BinanceError(RuntimeError):
@@ -57,7 +88,7 @@ class BinanceError(RuntimeError):
 def _request(method, url, params=None, headers=None, timeout=20, retries=3):
     params = dict(params or {})
     body = None
-    hdrs = {"User-Agent": "binance-day-trader-skill/1.0", "Accept": "application/json"}
+    hdrs = {"User-Agent": "binance-day-trader-skill/1.2.0", "Accept": "application/json"}
     if headers:
         hdrs.update(headers)
     if method == "GET":
@@ -123,6 +154,7 @@ class BinanceClient:
     """Public data needs no key. Signed calls read keys from the environment."""
 
     def __init__(self, env=None):
+        load_dotenv()
         # env: "testnet" (default) or "mainnet" — only affects signed calls.
         self.env = (env or os.environ.get("BINANCE_ENV") or "testnet").lower()
         if self.env not in ("testnet", "mainnet"):
@@ -183,6 +215,32 @@ class BinanceClient:
     def futures_exchange_info(self):
         return _futures_public_get("/fapi/v1/exchangeInfo")
 
+    # ---- public on-chain smart-money signals (BSC/Solana, no key) ----
+    def smart_money_signals(self, chain_id="56", page=1, page_size=50):
+        """Binance Web3 smart-money feed. Clean-room client for the public
+        endpoint documented by binance/binance-skills-hub trading-signal.
+        chain_id: "56" = BSC, "CT_501" = Solana. page_size capped at 100."""
+        url = ("https://web3.binance.com/bapi/defi/v1/public/wallet-direct"
+               "/buw/wallet/web/signal/smart-money/ai")
+        body = json.dumps({"chainId": str(chain_id), "page": int(page),
+                           "pageSize": min(int(page_size), 100)}).encode()
+        req = urllib.request.Request(
+            url, data=body, method="POST",
+            headers={"User-Agent": "binance-day-trader-skill/1.2.0",
+                     "Content-Type": "application/json",
+                     "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                payload = json.loads(resp.read().decode())
+        except urllib.error.HTTPError as e:
+            raise BinanceError(f"Smart-money feed HTTP {e.code}", status=e.code)
+        except urllib.error.URLError as e:
+            raise BinanceError(f"Network error reaching smart-money feed: {e.reason}")
+        if str(payload.get("code")) not in ("000000", "0"):
+            raise BinanceError(f"Smart-money feed error {payload.get('code')}: "
+                               f"{payload.get('message')}")
+        return payload.get("data") or []
+
     # ---- signed (keys from env only) ----
     def _keys(self):
         if self.env == "testnet":
@@ -216,6 +274,9 @@ class BinanceClient:
         else:
             host = SPOT_TESTNET if self.env == "testnet" else SPOT_MAINNET
         params = dict(params or {})
+        for k, v in list(params.items()):
+            if isinstance(v, float):
+                params[k] = format_decimal(v)
         params["timestamp"] = self._synced_now_ms(futures)
         params.setdefault("recvWindow", 5000)
         query = urllib.parse.urlencode(params)

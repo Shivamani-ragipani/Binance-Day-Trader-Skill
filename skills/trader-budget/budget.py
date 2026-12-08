@@ -75,6 +75,18 @@ def main():
         path.parent.mkdir(parents=True, exist_ok=True)
         new = not path.exists()
         row = {f: getattr(args, f) for f in FIELDS}
+        try:
+            date.fromisoformat(row["date"])
+        except ValueError:
+            print(f"Refused: --date must be YYYY-MM-DD, got {row['date']!r}"); return 2
+        for num in ("entry", "exit", "leverage", "risk_usdt", "reward_usdt", "pnl_usdt", "confidence"):
+            if row[num] not in ("", None):
+                try:
+                    float(row[num])
+                except ValueError:
+                    print(f"Refused: --{num.replace('_','-')} must be numeric, got {row[num]!r}"); return 2
+        if row["direction"] and row["direction"] not in ("long", "short"):
+            print("Refused: --direction must be long or short"); return 2
         with path.open("a", newline="") as fh:
             writer = csv.DictWriter(fh, fieldnames=FIELDS)
             if new:

@@ -1,9 +1,9 @@
-# Real run captured 2026-12-08 12:28 IST
+# Real run captured 2026-12-08 13:55 IST (v1.1.0)
 # Command: python3 skills/trader-entry/entry.py BTCUSDT --direction long --interval 1h
 # Exit code: 0
 
-BTCUSDT long (1h closes)  last close 47556.2  trigger 48767
-funding: +0.0020%/8h
+BTCUSDT long (1h closes)  last close 47614.4  trigger 48266.7
+funding: +0.0024%/8h
   [ ] trend_4h_aligned
   [ ] trigger_close_confirmed
   [x] not_a_flush_trap

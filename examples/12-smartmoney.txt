@@ -1,0 +1,35 @@
+# Real run captured 2026-12-08 ~14:02 IST (v1.2.0)
+# Commands: smartmoney.py --chain bsc --show-rejected ; --chain solana --show-rejected
+
+Smart-money feed (bsc): 9 signals, 0 passed filters, 9 rejected
+Filters: active, >=3 wallets, exitRate < 50%, age <= 120m, direction=buy, no danger tags
+
+Nothing passed. That is the filter working, not failing — waiting is a position.
+REJECT ALM buy: status=exitRate (not active — stale or already exited); exitRate 100% — smart money already leaving/left; signal age 156m exceeds 120m; danger tags: High Tax Token, Insider Wash Trading
+REJECT ALM buy: status=exitRate (not active — stale or already exited); exitRate 100% — smart money already leaving/left; signal age 156m exceeds 120m; danger tags: High Tax Token, Insider Wash Trading
+REJECT 4GACHA buy: status=exitRate (not active — stale or already exited); exitRate 100% — smart money already leaving/left; signal age 1170m exceeds 120m
+REJECT FISTKING buy: status=exitRate (not active — stale or already exited); exitRate 100% — smart money already leaving/left; signal age 1445m exceeds 120m
+REJECT FISTGEN buy: status=exitRate (not active — stale or already exited); exitRate 100% — smart money already leaving/left; signal age 1481m exceeds 120m
+REJECT 小蚂蚁 buy: status=timeout (not active — stale or already exited); exitRate 79% — smart money already leaving/left; signal age 8491m exceeds 120m; danger tags: High Tax Token
+REJECT 雪球 buy: status=exitRate (not active — stale or already exited); exitRate 100% — smart money already leaving/left; signal age 8798m exceeds 120m; danger tags: High Tax Token
+REJECT ONE buy: status=timeout (not active — stale or already exited); exitRate 93% — smart money already leaving/left; signal age 9633m exceeds 120m; danger tags: High Tax Token
+REJECT DOGE buy: status=timeout (not active — stale or already exited); signal age 9725m exceeds 120m
+
+Context/discovery only — never a buy call. Survivors still need analyst/entry/exit/risk gates. Most on-chain signals are dead on arrival.
+
+Smart-money feed (solana): 10 signals, 0 passed filters, 10 rejected
+Filters: active, >=3 wallets, exitRate < 50%, age <= 120m, direction=buy, no danger tags
+
+Nothing passed. That is the filter working, not failing — waiting is a position.
+REJECT WBTC buy: status=timeout (not active — stale or already exited); signal age 1881m exceeds 120m
+REJECT BITCOINER buy: status=timeout (not active — stale or already exited); exitRate 80% — smart money already leaving/left; signal age 1883m exceeds 120m
+REJECT UNKN buy: status=timeout (not active — stale or already exited); exitRate 84% — smart money already leaving/left; signal age 3597m exceeds 120m
+REJECT BRO buy: status=timeout (not active — stale or already exited); exitRate 83% — smart money already leaving/left; signal age 4674m exceeds 120m
+REJECT P=NIS buy: status=exitRate (not active — stale or already exited); exitRate 100% — smart money already leaving/left; signal age 4764m exceeds 120m
+REJECT WARREN buy: status=exitRate (not active — stale or already exited); exitRate 99% — smart money already leaving/left; signal age 9192m exceeds 120m
+REJECT BUFFETT buy: status=exitRate (not active — stale or already exited); exitRate 99% — smart money already leaving/left; signal age 9195m exceeds 120m
+REJECT RIPBUFFETT buy: status=exitRate (not active — stale or already exited); exitRate 100% — smart money already leaving/left; signal age 9207m exceeds 120m
+REJECT DELULU buy: status=timeout (not active — stale or already exited); exitRate 65% — smart money already leaving/left; signal age 9264m exceeds 120m
+REJECT CLAUDIA buy: status=timeout (not active — stale or already exited); signal age 9468m exceeds 120m
+
+Context/discovery only — never a buy call. Survivors still need analyst/entry/exit/risk gates. Most on-chain signals are dead on arrival.

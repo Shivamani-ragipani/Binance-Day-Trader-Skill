@@ -1,11 +1,11 @@
-# Real run captured 2026-12-08 12:28 IST
+# Real run captured 2026-12-08 13:55 IST (v1.1.0)
 # Command: python3 skills/trader-news/news.py
 # Exit code: 0
 
 Fear & Greed: 7 (Extreme Fear)
-BTC dominance 54.36% | ETH 10.09% | total mcap $1.76T
-Most positive funding (crowded longs): SHAZUSDT +0.4114%, LYTEUSDT +0.2242%, BSPUSDT +0.1694%, SECZUSDT +0.1669%, HUTUSDT +0.1517%
-Most negative funding (crowded shorts): AZTECUSDT -1.1576%, EIDOUSDT -0.5489%, NATGASUSDT -0.3636%, CKBUSDT -0.3008%, EQTUSDT -0.2604%
+BTC dominance 55.33% | ETH 10.18% | total mcap $1.73T
+Most positive funding (crowded longs): SHAZUSDT +0.2800%, SECZUSDT +0.2166%, KSTRUSDT +0.1436%, BSPUSDT +0.1347%, LYTEUSDT +0.1142%
+Most negative funding (crowded shorts): AZTECUSDT -1.0148%, NMRUSDT -0.5042%, NATGASUSDT -0.4191%, CKBUSDT -0.3085%, EIDOUSDT -0.2401%
 
 Rules:
   - Stay out around CPI/FOMC prints: no new entries in the hour either side.

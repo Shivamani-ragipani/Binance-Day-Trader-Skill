@@ -20,7 +20,7 @@ Public data needs no API key. Spot data comes from `data-api.binance.vision`
 the workflow, and funding settles 00:00/08:00/16:00 UTC.
 
 ## Rules
-- Signal on candle i's close, fill at candle i+1's open. No lookahead, ever.
+- Signal on candle i's close, fill at candle i+1's open. No lookahead, ever. --direction long|short|both (short/both model futures; funding not modelled). Built-in strategies are teaching examples with no proven edge — see README limitations.
 - Fees (default 0.1%/side spot taker) and slippage are modelled. A strategy ignoring fees is fiction.
 - If stop and target share one candle, the stop is assumed to fill first (conservative).
 - Small samples are labelled: n=1 proves nothing, n<30 is a hint. Don't tune parameters on n=1.

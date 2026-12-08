@@ -1,17 +1,17 @@
-# Real run captured 2026-12-08 12:28 IST
-# Command: python3 skills/trader-timemachine/timemachine.py BTCUSDT --interval 4h --candles 1000
+# Real run captured 2026-12-08 13:55 IST (v1.1.0)
+# Command: python3 skills/trader-timemachine/timemachine.py BTCUSDT --interval 4h --candles 1000 --direction both
 # Exit code: 0
 
-BTCUSDT 4h x 999 candles, ema_pullback, fees 0.1%/side + slippage 0.02%/side
-Trades 19 (small sample — a hint, not evidence) | win rate 31.6% | avg -0.282R | total -5.36R | max drawdown -6.47R
-  entry 78569.7 stop 76760.5 target 81283.4 exit 81185.8 (target) = +1.45R
-  entry 78918.2 stop 77711.3 target 80728.6 exit 77618 (stop) = -1.08R
-  entry 78409.4 stop 77080.7 target 80402.5 exit 76988.2 (stop) = -1.07R
-  entry 78041.9 stop 76681.7 target 80082.2 exit 79986.1 (target) = +1.43R
-  entry 79889.1 stop 78159.8 target 82483 exit 78066.1 (stop) = -1.05R
-  entry 79372.6 stop 78233.2 target 81081.6 exit 78139.3 (stop) = -1.08R
-  entry 84619.4 stop 82917.6 target 87172.2 exit 82818.1 (stop) = -1.06R
-  entry 84519.3 stop 82790.9 target 87111.9 exit 82691.6 (stop) = -1.06R
-  entry 84081.7 stop 82720.3 target 86123.9 exit 86020.5 (target) = +1.42R
-  entry 84801.2 stop 83288.1 target 87070.9 exit 83188.1 (stop) = -1.07R
+BTCUSDT 4h x 999 candles, ema_pullback both, fees 0.1%/side + slippage 0.02%/side
+Trades 39 (usable sample) | win rate 33.3% | avg -0.247R | total -9.63R | max drawdown -14.76R
+  short entry 82285.9 stop 83938.4 target 79807.2 exit 84039.1 (stop) = -1.06R
+  short entry 80331.2 stop 81608.4 target 78415.4 exit 81706.3 (stop) = -1.08R
+  short entry 80456.5 stop 81604.8 target 78734 exit 81702.7 (stop) = -1.08R
+  short entry 79762.2 stop 81071.6 target 77798.1 exit 81168.9 (stop) = -1.07R
+  short entry 77898.3 stop 79569.3 target 75391.8 exit 79664.8 (stop) = -1.06R
+  short entry 75938.5 stop 77821.8 target 73113.6 exit 73201.4 (target) = +1.45R
+  short entry 73926.4 stop 75394.5 target 71724.2 exit 71810.2 (target) = +1.44R
+  short entry 60265.9 stop 62594.2 target 56773.6 exit 59932 (time) = +0.14R
+  short entry 59954 stop 61554.1 target 57553.8 exit 57622.9 (target) = +1.46R
+  short entry 47371 stop 50182.4 target 43153.9 exit 47671.5 (time) = -0.11R
 Past replay is not future performance. Fees/slippage modelled; funding not (spot).

@@ -19,6 +19,17 @@ from shared.risk_math import (position_size, reward_risk, round_down_to_step,
 def evaluate(account, risk_pct, entry, stop, target=None, direction="long",
              leverage=None, min_rr=1.5, filters=None, funding_rate=None, allow_high_risk=False):
     warnings, refusals = [], []
+    if entry <= 0 or stop <= 0 or (target is not None and target <= 0):
+        raise ValueError("entry, stop and target must be positive prices")
+    if risk_pct > 100:
+        raise ValueError("risk_pct cannot exceed 100")
+    if leverage is not None and not (0 < leverage <= 125):
+        raise ValueError("leverage must be between 1 and 125")
+    if target is not None:
+        if direction == "long" and target <= entry:
+            refusals.append("Target is at/below entry for a long — that is not a target. Check direction and levels.")
+        if direction == "short" and target >= entry:
+            refusals.append("Target is at/above entry for a short — that is not a target. Check direction and levels.")
     if risk_pct > 2 and not allow_high_risk:
         refusals.append(f"Risk {risk_pct}% exceeds the 2% ceiling. Re-run with --allow-high-risk only if this is a deliberate, written decision.")
     elif risk_pct > 1:

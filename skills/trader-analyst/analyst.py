@@ -65,10 +65,12 @@ def main():
         print(json.dumps(result, indent=2)); return 0
     print(f"{result['symbol']}  bias: {result['bias']}")
     for tf, r in reads.items():
-        print(f"\n{tf}: close {r['close']:.6g} | EMA20 {r['ema20']:.6g} EMA50 {r['ema50']:.6g} "
-              f"EMA200 {r['ema200']:.6g}" if r["ema200"] else f"\n{tf}: close {r['close']:.6g}")
-        print(f"    RSI14 {r['rsi14']:.1f} | MACD hist {r['macd_hist']:.6g} | ATR14 {r['atr14']:.6g} "
-              f"({r['atr14']/r['close']*100:.2f}% of price) | VWAP(window) {r['vwap_window']:.6g}")
+        def fmt(v):
+            return f"{v:.6g}" if v is not None else "n/a (not enough candles)"
+        print(f"\n{tf}: close {r['close']:.6g} | EMA20 {fmt(r['ema20'])} EMA50 {fmt(r['ema50'])} "
+              f"EMA200 {fmt(r['ema200'])}")
+        print(f"    RSI14 {r['rsi14']:.1f} | MACD hist {fmt(r['macd_hist'])} | ATR14 {fmt(r['atr14'])} "
+              f"({r['atr14']/r['close']*100:.2f}% of price) | VWAP(window) {fmt(r['vwap_window'])}")
         print(f"    structure: {r['structure']} | 20-candle range {r['swing_low_20']:.6g} – {r['swing_high_20']:.6g}")
     print("\nBias is a probability, not a prediction. Confirm entries on candle closes (trader-entry).")
     return 0

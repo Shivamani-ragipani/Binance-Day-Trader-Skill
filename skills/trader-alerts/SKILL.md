@@ -8,7 +8,7 @@ description: Price-level and funding-extreme alerts checked on candle closes, no
 > Educational tool, not financial advice. No profit guarantees, no price predictions stated as fact. Probabilities and invalidation always shown. Waiting is a position — a no-trade result is a valid output. Paper trading / testnet is the default.
 
 ## When to use
-On a schedule at 15m/1h/4h closes (cron), watching watchlist triggers.
+On a schedule at 15m/1h/4h closes (cron) or with --watch SECONDS, watching watchlist triggers.
 
 ## Run
 ```bash

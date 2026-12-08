@@ -19,6 +19,38 @@ from shared.binance_client import BinanceClient, BinanceError, symbol_filters
 from shared.risk_math import round_down_to_step, check_min_notional
 
 
+
+def oco_params(symbol, side, quantity, take_profit, stop_trigger, stop_limit):
+    """Current Spot OCO: POST /api/v3/orderList/oco (the old /api/v3/order/oco
+    is deprecated). SELL exit: above leg = take-profit, below leg = stop.
+    BUY exit (closing a short / buy-back): legs swap."""
+    if side == "SELL":
+        if not (take_profit > stop_trigger):
+            raise ValueError("SELL OCO needs take-profit above the stop trigger")
+        return {"symbol": symbol, "side": side, "quantity": quantity,
+                "aboveType": "TAKE_PROFIT_LIMIT", "abovePrice": take_profit,
+                "aboveStopPrice": take_profit, "aboveTimeInForce": "GTC",
+                "belowType": "STOP_LOSS_LIMIT", "belowPrice": stop_limit,
+                "belowStopPrice": stop_trigger, "belowTimeInForce": "GTC"}
+    if not (take_profit < stop_trigger):
+        raise ValueError("BUY OCO needs take-profit below the stop trigger")
+    return {"symbol": symbol, "side": side, "quantity": quantity,
+            "aboveType": "STOP_LOSS_LIMIT", "abovePrice": stop_limit,
+            "aboveStopPrice": stop_trigger, "aboveTimeInForce": "GTC",
+            "belowType": "TAKE_PROFIT_LIMIT", "belowPrice": take_profit,
+            "belowStopPrice": take_profit, "belowTimeInForce": "GTC"}
+
+
+def algo_params(symbol, close_side, order_type, quantity, trigger_price):
+    """Futures conditional orders moved to the Algo Service (Dec 2025):
+    POST /fapi/v1/algoOrder, algoType=CONDITIONAL, triggerPrice (not
+    stopPrice). Sending STOP_MARKET to /fapi/v1/order returns -4120."""
+    return {"algoType": "CONDITIONAL", "symbol": symbol, "side": close_side,
+            "type": order_type, "quantity": quantity,
+            "triggerPrice": trigger_price, "reduceOnly": "true",
+            "workingType": "MARK_PRICE", "priceProtect": "true"}
+
+
 def preview_order(symbol, side, quantity, price, stop, target, risk_usdt, env, market):
     return {"environment": env, "market": market, "symbol": symbol, "side": side,
             "quantity": quantity, "price": price, "stop": stop, "target": target,
@@ -92,6 +124,11 @@ def main():
             filters = symbol_filters(client.spot_exchange_info(args.symbol), args.symbol)
             qty = round_down_to_step(args.quantity, filters["step_size"])
             price = round_down_to_step(args.price, filters["tick_size"]) if args.price else None
+            if qty <= 0:
+                print(f"Refused: quantity {args.quantity} rounds to 0 at step size {filters['step_size']}.")
+                return 2
+            if args.price and (price is None or price <= 0):
+                print("Refused: price rounds to 0 at this tick size."); return 2
             if price:
                 chk = check_min_notional(qty, price, filters["min_notional"])
                 if not chk["ok"]:
@@ -108,15 +145,40 @@ def main():
             print(json.dumps(client.signed("POST", "/api/v3/order", params), indent=2))
             return 0
         if args.cmd == "oco":
-            preview = preview_order(args.symbol.upper(), args.side, args.quantity, args.price,
-                                    args.stop_price, args.price, None, client.env, "spot-oco")
+            filters = symbol_filters(client.spot_exchange_info(args.symbol), args.symbol)
+            qty = round_down_to_step(args.quantity, filters["step_size"])
+            if qty <= 0:
+                print("Refused: quantity rounds to 0 at this step size."); return 2
+            tp = round_down_to_step(args.price, filters["tick_size"])
+            stop_trig = round_down_to_step(args.stop_price, filters["tick_size"])
+            stop_lim = round_down_to_step(args.stop_limit_price, filters["tick_size"])
+            preview = preview_order(args.symbol.upper(), args.side, qty, tp,
+                                    stop_trig, tp, None, client.env, "spot-oco (orderList/oco)")
             require_confirmation(client.env, args.confirm, preview)
-            params = {"symbol": args.symbol.upper(), "side": args.side, "quantity": args.quantity,
-                      "price": args.price, "stopPrice": args.stop_price,
-                      "stopLimitPrice": args.stop_limit_price, "stopLimitTimeInForce": "GTC"}
-            print(json.dumps(client.signed("POST", "/api/v3/order/oco", params), indent=2))
+            try:
+                params = oco_params(args.symbol.upper(), args.side, qty, tp, stop_trig, stop_lim)
+            except ValueError as e:
+                print(f"Refused: {e}"); return 2
+            print(json.dumps(client.signed("POST", "/api/v3/orderList/oco", params), indent=2))
             return 0
         if args.cmd == "futures-order":
+            if not (1 <= args.leverage <= 125):
+                print("Refused: leverage must be 1-125."); return 2
+            if args.quantity <= 0:
+                print("Refused: quantity must be positive."); return 2
+            try:
+                ffilters = symbol_filters(client.futures_exchange_info(), args.symbol)
+                args.quantity = round_down_to_step(args.quantity, ffilters["step_size"])
+                if args.price:
+                    args.price = round_down_to_step(args.price, ffilters["tick_size"])
+                if args.stop:
+                    args.stop = round_down_to_step(args.stop, ffilters["tick_size"])
+                if args.target:
+                    args.target = round_down_to_step(args.target, ffilters["tick_size"])
+            except BinanceError as e:
+                print(f"Could not fetch futures filters: {e}"); return 1
+            if args.quantity <= 0:
+                print("Refused: quantity rounds to 0 at this step size."); return 2
             if args.leverage > 5:
                 print(f"WARNING: leverage {args.leverage}x is above the 2x-5x default guidance.")
             preview = preview_order(args.symbol.upper(), args.side, args.quantity, args.price,
@@ -145,9 +207,9 @@ def main():
             for label, otype, lvl in (("stop", "STOP_MARKET", args.stop),
                                       ("target", "TAKE_PROFIT_MARKET", args.target)):
                 if lvl:
-                    p = {"symbol": args.symbol.upper(), "side": close_side, "type": otype,
-                         "stopPrice": lvl, "closePosition": "true"}
-                    print(label, json.dumps(client.signed("POST", "/fapi/v1/order", p, futures=True)))
+                    p = algo_params(args.symbol.upper(), close_side, otype,
+                                    args.quantity, lvl)
+                    print(label, json.dumps(client.signed("POST", "/fapi/v1/algoOrder", p, futures=True)))
             return 0
     except BinanceError as e:
         print(f"Broker: {e}")
